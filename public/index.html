@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Hello Full Stack App</title>
+</head>
+<body>
+
+  <h1>Hello Full Stack App</h1>
+
+  <input type="text" id="messageInput" placeholder="Enter message">
+
+  <button id="saveBtn">Save Message</button>
+
+  <button id="loadBtn">Load Messages</button>
+
+  <ul id="messagesList"></ul>
+
+  <script>
+
+    document.getElementById("saveBtn").addEventListener("click", async () => {
+
+      const message = document.getElementById("messageInput").value;
+
+      await fetch("/api/messages", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ message })
+      });
+
+      alert("Message saved!");
+
+    });
+
+    document.getElementById("loadBtn").addEventListener("click", async () => {
+
+      const response = await fetch("/api/messages");
+
+      const messages = await response.json();
+
+      const list = document.getElementById("messagesList");
+
+      list.innerHTML = "";
+
+      messages.forEach(msg => {
+
+        const li = document.createElement("li");
+
+        li.innerText = msg.text;
+
+        list.appendChild(li);
+
+      });
+
+    });
+
+  </script>
+
+</body>
+</html>
