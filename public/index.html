@@ -1,61 +1,80 @@
 <!DOCTYPE html>
 <html>
+
 <head>
-  <title>Hello Full Stack App</title>
+  <title>Restaurant Booking</title>
 </head>
+
 <body>
 
-  <h1>Hello Full Stack App</h1>
+  <h1>Restaurant Booking</h1>
 
-  <input type="text" id="messageInput" placeholder="Enter message">
+  <input
+    id="name"
+    placeholder="Customer Name"
+  />
 
-  <button id="saveBtn">Save Message</button>
+  <br><br>
 
-  <button id="loadBtn">Load Messages</button>
+  <input
+    id="phone"
+    placeholder="Phone Number"
+  />
 
-  <ul id="messagesList"></ul>
+  <br><br>
+
+  <input
+    id="party"
+    placeholder="Party Size"
+    type="number"
+  />
+
+  <br><br>
+
+  <button onclick="createBooking()">
+    Book Table
+  </button>
+
+  <p id="message"></p>
 
   <script>
 
-    document.getElementById("saveBtn").addEventListener("click", async () => {
+    async function createBooking() {
 
-      const message = document.getElementById("messageInput").value;
+      const customer_name =
+        document.getElementById("name").value;
 
-      await fetch("/api/messages", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ message })
-      });
+      const phone =
+        document.getElementById("phone").value;
 
-      alert("Message saved!");
+      const party_size =
+        document.getElementById("party").value;
 
-    });
+      const response = await fetch(
+        "/bookings",
+        {
+          method: "POST",
 
-    document.getElementById("loadBtn").addEventListener("click", async () => {
+          headers: {
+            "Content-Type": "application/json"
+          },
 
-      const response = await fetch("/api/messages");
+          body: JSON.stringify({
+            customer_name,
+            phone,
+            party_size
+          })
+        }
+      );
 
-      const messages = await response.json();
+      const result = await response.text();
 
-      const list = document.getElementById("messagesList");
+      document.getElementById("message").innerText = result;
 
-      list.innerHTML = "";
-
-      messages.forEach(msg => {
-
-        const li = document.createElement("li");
-
-        li.innerText = msg.text;
-
-        list.appendChild(li);
-
-      });
-
-    });
+    }
 
   </script>
 
 </body>
+
 </html>

@@ -1,50 +1,95 @@
 const express = require("express");
 const sqlite3 = require("sqlite3").verbose();
+const fs = require("fs");
 
 const app = express();
+const PORT = 3000;
 
-const PORT = process.env.PORT || 3000;
-
-app.use(express.static("public"));
+/*
+|--------------------------------------------------------------------------
+| Middleware
+|--------------------------------------------------------------------------
+*/
 
 app.use(express.json());
+app.use(express.static("public"));
 
-const db = new sqlite3.Database("./messages.db");
+/*
+|--------------------------------------------------------------------------
+| Database Connection
+|--------------------------------------------------------------------------
+*/
 
-db.run(`
-  CREATE TABLE IF NOT EXISTS messages (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    text TEXT
-  )
-`);
+const db = new sqlite3.Database("./restaurant.db");
 
-app.post("/api/messages", (req, res) => {
+/*
+|--------------------------------------------------------------------------
+| Database Setup
+|--------------------------------------------------------------------------
+*/
 
-  const message = req.body.message;
+const setupSql = fs.readFileSync(
+  "./sql/legacy_setup.sql",
+  "utf8"
+);
+
+db.exec(setupSql);
+
+/*
+|--------------------------------------------------------------------------
+| Routes / APIs
+|--------------------------------------------------------------------------
+*/
+
+// Health check route
+app.get("/", (req, res) => {
+  res.send("Restaurant system running");
+});
+
+// Create booking
+app.post("/bookings", (req, res) => {
+
+  const {
+    customer_name,
+    phone,
+    party_size
+  } = req.body;
+
+  const query = `
+    INSERT INTO bookings
+    (customer_name, phone, party_size)
+    VALUES (?, ?, ?)
+  `;
 
   db.run(
-    "INSERT INTO messages (text) VALUES (?)",
-    [message],
+    query,
+    [customer_name, phone, party_size],
     (err) => {
 
       if (err) {
-        res.status(500).send("Database error");
-        return;
+        return res.status(500).send("Failed to save booking");
       }
 
-      res.send("Message saved");
+      res.send("Booking created");
+
     }
   );
 
 });
 
-app.get("/api/messages", (req, res) => {
+// Get all bookings
+app.get("/bookings", (req, res) => {
 
-  db.all("SELECT * FROM messages", [], (err, rows) => {
+  const query = `
+    SELECT *
+    FROM bookings
+    ORDER BY booking_id DESC
+  `;
+
+  db.all(query, [], (err, rows) => {
 
     if (err) {
-      res.status(500).send("Database error");
-      return;
+      return res.status(500).send("Failed to fetch bookings");
     }
 
     res.json(rows);
@@ -52,6 +97,12 @@ app.get("/api/messages", (req, res) => {
   });
 
 });
+
+/*
+|--------------------------------------------------------------------------
+| Server Start
+|--------------------------------------------------------------------------
+*/
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
